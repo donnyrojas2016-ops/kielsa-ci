@@ -46127,6 +46127,7 @@ const t6 = {
     Vencido: y.dangerBg + "|" + y.danger,
     admin: y.purpleBg + "|" + y.purple,
     auditor: y.primaryLight + "|" + y.primary,
+    "Usuario de Área": y.warningBg + "|" + y.warning,
     Diaria: y.dangerBg + "|" + y.danger,
     Semanal: y.primaryLight + "|" + y.primary,
     Quincenal: y.primaryLight + "|" + y.primary,
@@ -46508,7 +46509,7 @@ async function Lr(e) {
         todas = [];
       for (;;) {
         const { data: t, error: r } = await Aa.from(e)
-          .select(e === "usuarios" ? "id,usuario,nombre,estado,rol,auditor_id,permisos" : "*")
+          .select(e === "usuarios" ? "id,usuario,nombre,estado,rol,auditor_id,area_id,permisos" : "*")
           .order("id")
           .range(desde, desde + PAGINA - 1);
         if (r) throw r;
@@ -46529,7 +46530,7 @@ async function s6(e, t) {
   const r = i6(t),
     { data: n, error: i } = await Aa.from(e)
       .upsert(r)
-      .select(e === "usuarios" ? "id,usuario,nombre,estado,rol,auditor_id,permisos" : "*");
+      .select(e === "usuarios" ? "id,usuario,nombre,estado,rol,auditor_id,area_id,permisos" : "*");
   if (i) throw i;
   return e2(n[0]);
 }
@@ -47053,12 +47054,23 @@ function u6() {
             e && e.rol === "auditor" && e.auditorId
               ? Number(e.auditorId)
               : null,
+          ceArea =
+            e && e.rol === "area" && e.areaId ? Number(e.areaId) : null,
           ceHz = ceAud
             ? (r.hallazgos || []).filter((P) => P.auditorId === ceAud)
-            : r.hallazgos || [],
+            : ceArea
+              ? (r.hallazgos || []).filter((P) => P.areaId === ceArea)
+              : r.hallazgos || [],
           cePl = ceAud
             ? (r.planes || []).filter((P) => P.auditorId === ceAud)
-            : r.planes || [];
+            : ceArea
+              ? (r.planes || []).filter((P) => {
+                  const hz = (r.hallazgos || []).find(
+                    (z) => z.id === P.hallazgoId,
+                  );
+                  return hz ? hz.areaId === ceArea : false;
+                })
+              : r.planes || [];
         if (H === "hallazgos" || H === "ambos") {
           const re = ceHz.map((P) => {
               let We = "";
@@ -47828,7 +47840,7 @@ function u6() {
             style: { flex: 1, overflowY: "auto", padding: "1.4rem" },
             children: [
               s === "dashboard" &&
-                (e.rol === "auditor"
+                (e.rol === "auditor" || e.rol === "area"
                   ? c.jsx(F6, { db: r, session: e, pN: b, prN: E, aN: S })
                   : c.jsx(d6, { db: r, pN: b, prN: E })),
               s === "usuarios" &&
@@ -47839,6 +47851,7 @@ function u6() {
                   oD: (H, G) =>
                     d({ t: "_del", table: "usuarios", id: H, name: G }),
                   aN: S,
+                  arN: C,
                 }),
               s === "paises" &&
                 c.jsx(p6, {
@@ -48707,7 +48720,7 @@ function d6({ db: e, pN: t, prN: r }) {
     ],
   });
 }
-function h6({ db: e, oE: t, oD: r, aN: n }) {
+function h6({ db: e, oE: t, oD: r, aN: n, arN: arNombre }) {
   return c.jsxs(wt, {
     children: [
       c.jsx(Bt, { left: e.usuarios.length + " usuarios", icon: "ti-lock" }),
@@ -48722,7 +48735,7 @@ function h6({ db: e, oE: t, oD: r, aN: n }) {
                   c.jsx(ie, { children: "Usuario" }),
                   c.jsx(ie, { children: "Nombre" }),
                   c.jsx(ie, { children: "Rol" }),
-                  c.jsx(ie, { children: "Auditor vinculado" }),
+                  c.jsx(ie, { children: "Auditor/Área vinculado(a)" }),
                   c.jsx(ie, { children: "Módulos" }),
                   c.jsx(ie, { children: "Estado" }),
                   c.jsx(ie, { children: "Acc." }),
@@ -48754,9 +48767,25 @@ function h6({ db: e, oE: t, oD: r, aN: n }) {
                         }),
                       }),
                       c.jsx(le, { children: i.nombre }),
-                      c.jsx(le, { children: c.jsx(et, { label: i.rol }) }),
                       c.jsx(le, {
-                        children: i.auditorId ? n(i.auditorId) : "—",
+                        children: c.jsx(et, {
+                          label:
+                            i.rol === "area"
+                              ? "Usuario de Área"
+                              : i.rol === "admin"
+                                ? "admin"
+                                : "auditor",
+                        }),
+                      }),
+                      c.jsx(le, {
+                        children:
+                          i.rol === "area"
+                            ? i.areaId
+                              ? arNombre(i.areaId)
+                              : "—"
+                            : i.auditorId
+                              ? n(i.auditorId)
+                              : "—",
                       }),
                       c.jsx(le, {
                         children:
@@ -52556,6 +52585,10 @@ function y6({ db: e, session: j6s, oE: t, oD: r, isAdmin: n, pN: i, aN: a, hC: s
           Object.values(_.paisAuditores).map(Number).includes(j6a)),
     );
   }
+  if (j6s && j6s.rol === "area" && j6s.areaId) {
+    const j6ar = Number(j6s.areaId);
+    j6base = j6base.filter((_) => _.areaId === j6ar);
+  }
   let h = j6base;
   return (
     o &&
@@ -53318,11 +53351,14 @@ function _6({
   onComentario: p,
   onAprobar: g,
 }) {
-  const [x, h] = ke.useState("compacta");
-  let _ =
-    t.rol === "auditor" && t.auditorId
-      ? e.hallazgos.filter((w) => w.auditorId === t.auditorId)
-      : e.hallazgos;
+  const [x, h] = ke.useState("compacta"),
+    hallazgosPropios = () =>
+      t.rol === "auditor" && t.auditorId
+        ? e.hallazgos.filter((w) => w.auditorId === t.auditorId)
+        : t.rol === "area" && t.areaId
+          ? e.hallazgos.filter((w) => w.areaId === t.areaId)
+          : e.hallazgos;
+  let _ = hallazgosPropios();
   (r.riesgo && (_ = _.filter((w) => w.riesgo === r.riesgo)),
     r.estado && (_ = _.filter((w) => w.estado === r.estado)),
     r.search &&
@@ -53332,10 +53368,7 @@ function _6({
           .toLowerCase()
           .includes(r.search.toLowerCase()),
       )));
-  const k =
-    t.rol === "auditor" && t.auditorId
-      ? e.hallazgos.filter((w) => w.auditorId === t.auditorId)
-      : e.hallazgos;
+  const k = hallazgosPropios();
   return c.jsxs(c.Fragment, {
     children: [
       c.jsx("div", {
@@ -53896,7 +53929,12 @@ function k6({
   let g =
     t.rol === "auditor" && t.auditorId
       ? e.planes.filter((x) => x.auditorId === t.auditorId)
-      : e.planes;
+      : t.rol === "area" && t.areaId
+        ? e.planes.filter((x) => {
+            const hz = e.hallazgos.find((z) => z.id === x.hallazgoId);
+            return hz ? hz.areaId === t.areaId : false;
+          })
+        : e.planes;
   return (
     r && (g = g.filter((x) => x.estado === r)),
     c.jsxs(wt, {
@@ -55281,6 +55319,10 @@ function b6({
                         value: "auditor",
                         children: "Auditor",
                       }),
+                      c.jsx("option", {
+                        value: "area",
+                        children: "Usuario de Área",
+                      }),
                     ],
                   }),
                 }),
@@ -55288,27 +55330,50 @@ function b6({
             }),
             c.jsxs(it, {
               children: [
-                c.jsx(me, {
-                  label: "Auditor vinculado",
-                  half: !0,
-                  children: c.jsxs(Xe, {
-                    value: h.auditorId || "",
-                    onChange: (v) => k("auditorId", v ? parseInt(v) : null),
-                    children: [
-                      c.jsx("option", {
-                        value: "",
-                        children: "— Sin vincular —",
+                h.rol === "area"
+                  ? c.jsx(me, {
+                      label: "Área vinculada",
+                      half: !0,
+                      children: c.jsxs(Xe, {
+                        value: h.areaId || "",
+                        onChange: (v) => k("areaId", v ? parseInt(v) : null),
+                        children: [
+                          c.jsx("option", {
+                            value: "",
+                            children: "— Sin vincular —",
+                          }),
+                          r.areas.map((v) =>
+                            c.jsx(
+                              "option",
+                              { value: v.id, children: v.nombre },
+                              v.id,
+                            ),
+                          ),
+                        ],
                       }),
-                      r.auditores.map((v) =>
-                        c.jsx(
-                          "option",
-                          { value: v.id, children: v.nombre },
-                          v.id,
-                        ),
-                      ),
-                    ],
-                  }),
-                }),
+                    })
+                  : c.jsx(me, {
+                      label: "Auditor vinculado",
+                      half: !0,
+                      children: c.jsxs(Xe, {
+                        value: h.auditorId || "",
+                        onChange: (v) =>
+                          k("auditorId", v ? parseInt(v) : null),
+                        children: [
+                          c.jsx("option", {
+                            value: "",
+                            children: "— Sin vincular —",
+                          }),
+                          r.auditores.map((v) =>
+                            c.jsx(
+                              "option",
+                              { value: v.id, children: v.nombre },
+                              v.id,
+                            ),
+                          ),
+                        ],
+                      }),
+                    }),
                 c.jsx(me, {
                   label: "Estado",
                   half: !0,
@@ -55323,7 +55388,7 @@ function b6({
                 }),
               ],
             }),
-            (h.rol || "auditor") === "auditor" &&
+            ["auditor", "area"].includes(h.rol || "auditor") &&
               c.jsx(me, {
                 label: "Módulos visibles",
                 children: c.jsx("div", {
@@ -57607,14 +57672,24 @@ function C6({
     [sincronizando, setSincronizando] = ke.useState(!1),
     [eliminandoTodoPT, setEliminandoTodoPT] = ke.useState(!1),
     b = i.rol === "auditor",
+    esArea = i.rol === "area",
     S = i.auditorId ? Number(i.auditorId) : null,
+    Az = i.areaId ? Number(i.areaId) : null,
+    procesosAreaSet =
+      esArea && Az
+        ? new Set(
+            e.procesos.filter((V) => V.areaId === Az).map((V) => V.id),
+          )
+        : null,
     E = (e.planes_trabajo || []).filter(
       (V) =>
         !(
           (V.mes || "") !== d ||
           (b && (!S || V.auditorId !== S)) ||
-          (!b && g && V.auditorId !== parseInt(g)) ||
-          (!b && h && V.paisId !== parseInt(h))
+          (esArea &&
+            (!procesosAreaSet || !procesosAreaSet.has(V.procesoId))) ||
+          (!b && !esArea && g && V.auditorId !== parseInt(g)) ||
+          (!b && !esArea && h && V.paisId !== parseInt(h))
         ),
     ),
     C = {};
@@ -57662,7 +57737,7 @@ function C6({
     K = E.filter((V) => V.estado === "Pendiente").length;
   E.filter((V) => V.estado === "Vencido").length;
   const oe = O ? Math.round((I / O) * 100) : 0,
-    te = b && !S,
+    te = (b && !S) || (esArea && !Az),
     Dq = async () => {
       const Sd = E.filter(
         (V) =>
@@ -58146,12 +58221,15 @@ function C6({
                   marginBottom: 8,
                   color: y.warning,
                 },
-                children: "Tu usuario no tiene un auditor vinculado",
+                children: esArea
+                  ? "Tu usuario no tiene un área vinculada"
+                  : "Tu usuario no tiene un auditor vinculado",
               }),
               c.jsx("div", {
                 style: { fontSize: 13 },
-                children:
-                  "Contacta al administrador para vincular tu cuenta con un auditor.",
+                children: esArea
+                  ? "Contacta al administrador para vincular tu cuenta con un área."
+                  : "Contacta al administrador para vincular tu cuenta con un auditor.",
               }),
             ],
           }),
@@ -58373,7 +58451,7 @@ function C6({
                             c.jsx(ie, { children: "Estado" }),
                             c.jsx(ie, { children: "Observación" }),
                             c.jsx(ie, { children: "Evidencia" }),
-                            (a || i.rol === "auditor") &&
+                            (a || i.rol === "auditor" || i.rol === "area") &&
                               c.jsx(ie, { children: "Acc." }),
                           ],
                         }),
@@ -58385,7 +58463,8 @@ function C6({
                             const N = JSON.parse(ee.evidencia || "[]");
                             Array.isArray(N) && (F = N);
                           } catch {}
-                          const W = a || i.rol === "auditor";
+                          const W =
+                            a || i.rol === "auditor" || i.rol === "area";
                           return c.jsxs(
                             "tr",
                             {
@@ -58699,7 +58778,7 @@ function C6({
                                       }),
                                   ],
                                 }),
-                                (a || i.rol === "auditor") &&
+                                (a || i.rol === "auditor" || i.rol === "area") &&
                                   c.jsx(le, {
                                     children: c.jsxs("div", {
                                       style: { display: "flex", gap: 3 },
@@ -59892,13 +59971,43 @@ function j6({ db: e, mes: t, pN: r, aN: n, prN: i, onGenerar: a, onClose: s }) {
   );
 }
 function F6({ db: e, session: t, pN: r, prN: n, aN: i }) {
-  const a = t.auditorId ? Number(t.auditorId) : null,
-    s = a ? e.hallazgos.filter((_) => _.auditorId === a) : [],
-    o = a ? e.planes.filter((_) => _.auditorId === a) : [],
+  const esArea = t.rol === "area",
+    a = esArea
+      ? t.areaId
+        ? Number(t.areaId)
+        : null
+      : t.auditorId
+        ? Number(t.auditorId)
+        : null,
+    procesosArea = esArea && a
+      ? new Set(
+          e.procesos.filter((_) => _.areaId === a).map((_) => _.id),
+        )
+      : null,
+    s = !a
+      ? []
+      : esArea
+        ? e.hallazgos.filter((_) => _.areaId === a)
+        : e.hallazgos.filter((_) => _.auditorId === a),
+    o = !a
+      ? []
+      : esArea
+        ? e.planes.filter((_) => {
+            const hz = e.hallazgos.find((z) => z.id === _.hallazgoId);
+            return hz ? hz.areaId === a : false;
+          })
+        : e.planes.filter((_) => _.auditorId === a),
     u = fn().substring(0, 7),
-    f = a
-      ? (e.planes_trabajo || []).filter((_) => _.mes === u && _.auditorId === a)
-      : [],
+    f = !a
+      ? []
+      : esArea
+        ? (e.planes_trabajo || []).filter(
+            (_) =>
+              _.mes === u && procesosArea && procesosArea.has(_.procesoId),
+          )
+        : (e.planes_trabajo || []).filter(
+            (_) => _.mes === u && _.auditorId === a,
+          ),
     d = f.filter((_) => _.estado === "Cumplido").length,
     p = f.length ? Math.round((d / f.length) * 100) : 0,
     g = o.filter((_) => _.estado === "Vencido").length,
@@ -59942,7 +60051,7 @@ function F6({ db: e, session: t, pN: r, prN: n, aN: i }) {
               c.jsxs("div", {
                 style: { fontSize: 12, opacity: 0.7, marginTop: 3 },
                 children: [
-                  "Auditor · ",
+                  esArea ? "Usuario de Área · " : "Auditor · ",
                   new Date().toLocaleDateString("es-HN", {
                     weekday: "long",
                     day: "numeric",
