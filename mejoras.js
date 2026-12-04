@@ -220,16 +220,34 @@
     return data;
   }
 
+  // Busca la tabla "Detalle de actividades" (la que tiene columnas Proceso y
+  // Estado). En pantalla hay antes otra tabla, el resumen por auditor; leer esa
+  // por error daba 1 actividad pendiente por auditor y nombres con iniciales.
+  function findDetalleTable(container) {
+    var tablas = container.querySelectorAll('table');
+    for (var i = 0; i < tablas.length; i++) {
+      var cab = tablas[i].querySelector('thead');
+      var txt = (cab ? cab.textContent : '').toLowerCase();
+      if (txt.indexOf('proceso') !== -1 && txt.indexOf('estado') !== -1) return tablas[i];
+    }
+    return null;
+  }
+
+  function sinBandera(txt) {
+    // Quita la bandera (emoji) que va antes del nombre del país.
+    return txt.replace(/^[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/, '');
+  }
+
   function readDetalle(container) {
     var rows = [];
-    var tabla = container.querySelector('table');
+    var tabla = findDetalleTable(container);
     if (tabla) {
       tabla.querySelectorAll('tbody tr').forEach(function(tr) {
         var tds = tr.querySelectorAll('td');
         if (tds.length >= 5) {
           rows.push({
             auditor: tds[0] ? tds[0].textContent.trim() : '',
-            pais: tds[1] ? tds[1].textContent.trim() : '',
+            pais: tds[1] ? sinBandera(tds[1].textContent.trim()) : '',
             proceso: tds[2] ? tds[2].textContent.trim() : '',
             frecuencia: tds[3] ? tds[3].textContent.trim() : '',
             fecha: tds[4] ? tds[4].textContent.trim() : '',
