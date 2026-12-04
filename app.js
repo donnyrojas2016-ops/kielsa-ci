@@ -20468,6 +20468,27 @@ const Aa = Zb(
   "https://jvithjvoyvxeljlectli.supabase.co",
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp2aXRoanZveXZ4ZWxqbGVjdGxpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg1MjE3NTksImV4cCI6MjA5NDA5Nzc1OX0.Rd6_TWzl7NI5XghIx-sTVFfYo0ynheT6O8H4QTwx7EQ",
 );
+// --- Login con Supabase Auth (dic-2026) ---
+// Cada usuario de la tabla "usuarios" tiene una cuenta en Supabase Auth con un
+// correo interno derivado de su nombre de usuario (nadie recibe correos).
+// La MISMA regla esta en la funcion SQL public.ci_email_de_usuario(): si se
+// cambia aqui, hay que cambiarla alla.
+function ciEmailDeUsuario(usuario) {
+  const s = String(usuario || "").trim().toLowerCase();
+  if (/^[a-z0-9._-]+$/.test(s)) return s + "@kielsa-ci.local";
+  const hex = Array.from(new TextEncoder().encode(s))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return "u-" + hex + "@kielsa-ci.local";
+}
+// Devuelve el perfil (fila de "usuarios") del usuario con sesion iniciada,
+// o null si no hay sesion o el usuario no esta activo.
+async function ciPerfilActual() {
+  const { data, error } = await Aa.rpc("ci_mi_usuario");
+  if (error || !data) return null;
+  const perfil = Array.isArray(data) ? data[0] : data;
+  return perfil && perfil.id ? e2(perfil) : null;
+}
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */ var pu = {};
 pu.version = "0.18.5";
 var Hv = 1252,
@@ -46919,14 +46940,36 @@ function u6() {
       }
       a(!1);
     }, []);
-  ke.useEffect(
-    () => (
-      m(),
-      (w.current = setInterval(() => m(!0), 3e4)),
-      () => clearInterval(w.current)
-    ),
-    [m],
-  );
+  // Al abrir la pagina: si ya hay una sesion de Supabase guardada en este
+  // navegador, se recupera el perfil; si no, se muestra el login. Los datos
+  // YA NO se descargan antes de iniciar sesion.
+  ke.useEffect(() => {
+    let vivo = !0;
+    (async () => {
+      const { data } = await Aa.auth.getSession();
+      const perfil = data && data.session ? await ciPerfilActual() : null;
+      if (!vivo) return;
+      if (perfil) t(perfil);
+      else {
+        if (data && data.session) await Aa.auth.signOut();
+        a(!1);
+      }
+    })();
+    const { data: sub } = Aa.auth.onAuthStateChange((evento) => {
+      evento === "SIGNED_OUT" && (t(null), n(null));
+    });
+    return () => {
+      vivo = !1;
+      sub && sub.subscription && sub.subscription.unsubscribe();
+    };
+  }, []);
+  const ciSesionId = e ? e.id : null;
+  ke.useEffect(() => {
+    if (!ciSesionId) return;
+    m();
+    w.current = setInterval(() => m(!0), 3e4);
+    return () => clearInterval(w.current);
+  }, [m, ciSesionId]);
   const v = (H, G = !1) => {
       (u({ msg: H, err: G }), setTimeout(() => u(null), 3e3));
     },
@@ -47005,14 +47048,42 @@ function u6() {
       "H-" +
       String(I((r == null ? void 0 : r.hallazgos) || []) + 1).padStart(3, "0"),
     oe = async (H, G) => {
-      const { data: Ae, error: Be } = await Aa.rpc("login_usuario", {
-        p_usuario: H,
-        p_password: G,
+      const usuario = String(H || "").trim();
+      if (!usuario || !G) return !1;
+      const email = ciEmailDeUsuario(usuario);
+      let { error: Be } = await Aa.auth.signInWithPassword({
+        email,
+        password: G,
       });
-      return Ae && !Be ? (t(e2(Ae)), o("dashboard"), !0) : !1;
+      if (Be) {
+        // Primer ingreso tras la migracion: se valida la contrasena con el
+        // sistema anterior y, si es correcta, se crea su cuenta en Supabase
+        // Auth con esa misma contrasena. El usuario no nota nada.
+        const { data: ok, error: me } = await Aa.rpc("ci_migrar_login", {
+          p_usuario: usuario,
+          p_password: G,
+        });
+        if (me || !ok) return !1;
+        ({ error: Be } = await Aa.auth.signInWithPassword({
+          email,
+          password: G,
+        }));
+        if (Be) return !1;
+      }
+      const perfil = await ciPerfilActual();
+      if (!perfil) {
+        await Aa.auth.signOut();
+        return !1;
+      }
+      return (t(perfil), o("dashboard"), !0);
     },
-    te = () => {
-      (t(null), o("dashboard"));
+    te = async () => {
+      try {
+        await Aa.auth.signOut();
+      } catch (H) {
+        console.error(H);
+      }
+      (t(null), n(null), o("dashboard"));
     },
     V = (e == null ? void 0 : e.rol) === "admin",
     ne = async (H, G, re) => {
@@ -47145,7 +47216,7 @@ function u6() {
         (v("Error: " + G.message, !0), console.error("Export error:", G));
       }
     };
-  if (i)
+  if (i || (e && !r))
     return c.jsxs("div", {
       style: {
         display: "flex",
