@@ -254,7 +254,7 @@
   // ---------------------------------------------------------------------
 
   function exportPDF() {
-    if (!window.jspdf) { alert('Librería PDF no cargada. Recargue la página.'); return; }
+    if (!window.jspdf) { if (window.kielsaConLib) { window.kielsaConLib('pdf', exportPDF); return; } alert('Librería PDF no cargada. Recargue la página.'); return; }
     var mes = getMes();
     if (!mes) { alert('Seleccione un mes primero.'); return; }
 
@@ -391,7 +391,7 @@
   // ---------------------------------------------------------------------
 
   function exportPPTX() {
-    if (!window.PptxGenJS) { alert('Librería PowerPoint no cargada. Recargue la página.'); return; }
+    if (!window.PptxGenJS) { if (window.kielsaConLib) { window.kielsaConLib('ppt', exportPPTX); return; } alert('Librería PowerPoint no cargada. Recargue la página.'); return; }
     var mes = getMes();
     if (!mes) { alert('Seleccione un mes primero.'); return; }
 
