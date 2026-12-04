@@ -202,15 +202,20 @@
   // ---------------------------------------------------------------------
 
   function readKpis(container) {
+    // Lee las tarjetas de resumen que se ven en pantalla. Los títulos se
+    // muestran en mayúsculas solo por estilo (CSS): en el texto real vienen
+    // como "Total actividades", "Cumplidas", "Pendientes" y
+    // "Cumplimiento global", así que se comparan sin importar mayúsculas.
     var data = { total: '0', cum: '0', pen: '0', pct: '0%' };
     container.querySelectorAll('div').forEach(function(el) {
-      if (el.children.length === 0 && el.parentElement) {
-        var parentTxt = el.parentElement.textContent;
-        if (parentTxt.indexOf('TOTAL ACTIVIDADES') !== -1) data.total = el.textContent.trim();
-        if (parentTxt.indexOf('CUMPLIDAS') !== -1 && parentTxt.indexOf('TOTAL') === -1) data.cum = el.textContent.trim();
-        if (parentTxt.indexOf('PENDIENTES') !== -1) data.pen = el.textContent.trim();
-        if (parentTxt.indexOf('% CUMPLIMIENTO') !== -1) data.pct = el.textContent.trim();
-      }
+      if (el.children.length !== 0 || !el.parentElement) return;
+      var val = el.textContent.trim();
+      if (!/^\d+([.,]\d+)?%?$/.test(val)) return;
+      var parentTxt = el.parentElement.textContent.toLowerCase();
+      if (parentTxt.indexOf('total actividades') !== -1) data.total = val;
+      else if (parentTxt.indexOf('cumplidas') !== -1) data.cum = val;
+      else if (parentTxt.indexOf('pendientes') !== -1) data.pen = val;
+      else if (parentTxt.indexOf('cumplimiento') !== -1) data.pct = val;
     });
     return data;
   }
