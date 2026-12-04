@@ -20489,6 +20489,58 @@ async function ciPerfilActual() {
   const perfil = Array.isArray(data) ? data[0] : data;
   return perfil && perfil.id ? e2(perfil) : null;
 }
+// --- Evidencias privadas (dic-2026) ---
+// El bucket "evidencias" es privado: los enlaces guardados (".../object/public/
+// evidencias/...") ya no abren solos. Aqui se cambian al vuelo por enlaces
+// firmados temporales, que solo puede pedir un usuario con sesion iniciada.
+const CI_EVID_RE = /\/storage\/v1\/object\/public\/evidencias\/([^?#]+)/;
+function ciRutaEvidencia(url) {
+  const m = typeof url === "string" ? url.match(CI_EVID_RE) : null;
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return m[1];
+  }
+}
+async function ciUrlFirmada(url, segundos) {
+  const ruta = ciRutaEvidencia(url);
+  if (!ruta) return url;
+  try {
+    const { data, error } = await Aa.storage
+      .from("evidencias")
+      .createSignedUrl(ruta, segundos || 3600);
+    return !error && data && data.signedUrl ? data.signedUrl : url;
+  } catch {
+    return url;
+  }
+}
+if (typeof window < "u" && !window.__ciEvidenciasPrivadas) {
+  window.__ciEvidenciasPrivadas = !0;
+  // Clic en cualquier enlace de evidencia: se abre con enlace firmado.
+  document.addEventListener(
+    "click",
+    (ev) => {
+      const a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+      if (!a || !ciRutaEvidencia(a.href)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const original = a.href,
+        nueva = window.open("about:blank", "_blank");
+      ciUrlFirmada(original).then((firmada) => {
+        nueva ? (nueva.location.href = firmada) : (window.location.href = firmada);
+      });
+    },
+    !0,
+  );
+  // Descargas internas (por ejemplo, la imagen que se incrusta en el PDF).
+  const fetchOriginal = window.fetch.bind(window);
+  window.fetch = async (entrada, opciones) => {
+    if (typeof entrada === "string" && ciRutaEvidencia(entrada))
+      entrada = await ciUrlFirmada(entrada);
+    return fetchOriginal(entrada, opciones);
+  };
+}
 /*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */ var pu = {};
 pu.version = "0.18.5";
 var Hv = 1252,
@@ -59320,9 +59372,18 @@ function InformeActividadModal({
         evidencias.length &&
           (lineas.push(""),
           lineas.push("Evidencia:"),
-          evidencias.forEach((ev) =>
-            lineas.push("- " + (ev.name || "archivo") + ": " + ev.url),
-          ),
+          // Enlaces firmados validos por 30 dias para quien recibe el correo.
+          (
+            await Promise.all(
+              evidencias.map(
+                async (ev) =>
+                  "- " +
+                  (ev.name || "archivo") +
+                  ": " +
+                  (await ciUrlFirmada(ev.url, 2592e3)),
+              ),
+            )
+          ).forEach((t) => lineas.push(t)),
           lineas.push(
             "",
             'Adjunta a este correo el PDF del informe (botón "Descargar informe PDF") antes de enviarlo, para que la imagen se vea correctamente.',
