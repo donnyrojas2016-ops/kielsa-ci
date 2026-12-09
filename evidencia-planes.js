@@ -110,6 +110,8 @@
     while (f && pasos++ < 80) {
       var p = f.memoizedProps;
       if (p && typeof p === 'object' && 'editPlan' in p) return p.editPlan && p.editPlan.id != null ? String(p.editPlan.id) : '';
+      // Ventana chica "Editar Plan de acción" (la que queda encima): trae t:'plan' e id.
+      if (p && typeof p === 'object' && p.t === 'plan' && 'id' in p) return p.id != null ? String(p.id) : '';
       f = f['return'];
     }
     return null; // no se pudo saber
