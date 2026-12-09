@@ -21,7 +21,8 @@
     pg.cuerpo.innerHTML = '';
     pg.cuerpo.appendChild(el('div', { 'class': 'ci-vacio', text: 'Cargando…' }));
     Promise.all([CI.datos(true), CI.leerTabla('ci_prorrogas', { orden: 'id.desc' }), CI.yo(), CI.rpc('ci_usuario_actual').catch(function () { return null; })]).then(function (r) {
-      var yoId = r[3] ? String((Array.isArray(r[3]) ? r[3][0] : r[3]).id || '') : '';
+      var yo = Array.isArray(r[3]) ? r[3][0] : r[3];
+      var yoId = yo && yo.id ? String(yo.id) : '';
       pintar(pg, r[0], r[1], r[2], yoId);
     }, function (e) {
       pg.cuerpo.innerHTML = '';
