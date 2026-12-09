@@ -279,13 +279,7 @@
       '.ci-modal h3{margin:0;padding:14px 18px;border-bottom:1px solid #e2e8f0;font-size:16px;display:flex;gap:8px;align-items:center}',
       '.ci-modal .cm-b{padding:16px 18px;display:flex;flex-direction:column;gap:12px}',
       '.ci-modal .cm-b label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px;color:#475569}',
-      '.ci-modal .cm-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #e2e8f0;background:#f8fafc;flex-wrap:wrap}',
-      '.ci-menu-g{font-size:11px;font-weight:700;color:rgba(255,255,255,.78);padding:.8rem 1rem .3rem;text-transform:uppercase;letter-spacing:.06em}',
-      '.ci-menu-i{display:flex;align-items:center;gap:9px;padding:.5rem 1rem;font-size:13px;color:rgba(255,255,255,.88);cursor:pointer;margin:1px 8px;border-radius:8px}',
-      '.ci-menu-i:hover{background:rgba(255,255,255,.1)}',
-      '.ci-menu-i.act{background:rgba(255,255,255,.15);color:#fff;font-weight:600}',
-      '.ci-menu-i i{font-size:15px;width:17px;text-align:center}',
-      '.ci-menu-i:focus-visible{outline:2px solid #fff;outline-offset:1px}'
+      '.ci-modal .cm-f{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid #e2e8f0;background:#f8fafc;flex-wrap:wrap}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -394,26 +388,60 @@
   }
   function ponerMenu() {
     var nav = document.querySelector('#root aside nav');
-    var g = document.getElementById('ci-menu');
-    if (!nav || !visibles.length) { if (g && (!visibles.length)) g.remove(); return; }
+    var g = document.getElementById('ci-menu'), rb = document.getElementById('ci-menu-rail');
+    if (!nav || !visibles.length) { if (!visibles.length) { if (g) g.remove(); if (rb) rb.remove(); } return; }
+    var pan = nav.querySelector('.ci-pan') || nav, rail = nav.querySelector('.ci-rail');
     var firma = visibles.map(function (i) { return i.id; }).join(',');
-    if (g && g.parentNode === nav && g.getAttribute('data-f') === firma && nav.lastElementChild === g) return;
+    if (g && g.parentNode === pan && pan.lastElementChild === g && g.getAttribute('data-f') === firma &&
+        (!rail || (rb && rb.parentNode === rail && rail.lastElementChild === rb))) return;
     if (g) g.remove();
+    if (rb) rb.remove();
     estilos();
-    g = el('div', { id: 'ci-menu', 'data-f': firma }, [el('div', { 'class': 'ci-menu-g', text: 'Control y análisis' })]);
+    var K = 'Control y análisis';
+    g = el('div', { id: 'ci-menu', 'class': 'ci-pg', 'data-k': K, 'data-f': firma, 'data-act': '0' }, [
+      el('div', { 'class': 'ci-ph' }, [el('small', { text: 'Sección' }), el('b', { text: K })])
+    ]);
     visibles.forEach(function (it) {
       g.appendChild(el('div', {
-        'class': 'ci-menu-i', 'data-id': it.id, role: 'button', tabindex: '0',
-        onclick: function () { it.abrir(); },
-        onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); it.abrir(); } }
-      }, [el('i', { 'class': 'ti ' + it.ic, style: 'color:' + (it.color || '#fff') }), it.lb]));
+        'class': 'ci-it ci-menu-i', 'data-id': it.id, role: 'button', tabindex: '0',
+        onclick: function () { verSeccion(null); it.abrir(); },
+        onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); verSeccion(null); it.abrir(); } }
+      }, [el('i', { 'class': 'ti ' + it.ic }), el('span', { text: it.lb })]));
     });
-    nav.appendChild(g);
+    pan.appendChild(g);
+    if (rail) {
+      rb = el('div', {
+        id: 'ci-menu-rail', 'class': 'ci-rb', 'data-k': K, 'data-act': '0', role: 'button', tabindex: '0', title: K, 'aria-label': K,
+        onclick: function () { verSeccion(K); },
+        onkeydown: function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); verSeccion(K); } }
+      }, [el('i', { 'class': 'ti ti-chart-dots-3' }), el('span', { text: 'Control' })]);
+      rail.appendChild(rb);
+    }
     marcarMenu();
   }
   function marcarMenu() {
-    var items = document.querySelectorAll('#ci-menu .ci-menu-i');
-    for (var i = 0; i < items.length; i++) items[i].classList.toggle('act', !!(pagActual && pagActual.id === items[i].getAttribute('data-id')));
+    var items = document.querySelectorAll('#ci-menu .ci-menu-i'), alguna = false;
+    for (var i = 0; i < items.length; i++) {
+      var on = !!(pagActual && pagActual.id === items[i].getAttribute('data-id'));
+      items[i].classList.toggle('ci-act', on);
+      if (on) alguna = true;
+    }
+    var g = document.getElementById('ci-menu'), rb = document.getElementById('ci-menu-rail');
+    if (g) g.setAttribute('data-act', alguna ? '1' : '0');
+    if (rb) rb.setAttribute('data-act', alguna ? '1' : '0');
+    var a = document.querySelector('#root aside');
+    if (a) a.classList.toggle('ci-pag-on', alguna);
+  }
+  // Muestra en el panel la sección elegida en la barra de íconos (null = la de la pantalla actual).
+  function verSeccion(k) {
+    var nav = document.querySelector('#root aside nav');
+    if (!nav) return;
+    var xs = nav.querySelectorAll('.ci-pg,.ci-rb');
+    for (var i = 0; i < xs.length; i++) {
+      var v = k != null && xs[i].getAttribute('data-k') === k;
+      xs[i].classList.toggle('ci-ver', v);
+      xs[i].classList.toggle('ci-nover', k != null && !v);
+    }
   }
   // Al tocar una opción del menú original, se cierra la pantalla nueva.
   document.addEventListener('click', function (e) {

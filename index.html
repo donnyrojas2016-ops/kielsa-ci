@@ -66,6 +66,57 @@
     })();
     </script>
     <style>*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}body{font-family:Segoe UI,system-ui,sans-serif;background:#f1f5f9}</style>
+    <style id="ci-menu-css">
+/* Kielsa CI: menu lateral (estilo C: barra de iconos + panel) */
+.ci-sb{--rail:#0b1d46;--rail-w:76px;--sb-borde:#e5e9f0;--sb-txt:#334155;--sb-txt2:#64748b;--sb-txt3:#94a3b8;--sb-ico:#94a3b8;--sb-hover:#f4f6fa;--sb-act-bg:#eff4ff;--sb-act-txt:#1d4ed8;--sb-act-borde:#dbe6fe;--sb-fuerte:#0f172a;--sb-av-bg:#e0e7ff;--sb-av-tc:#1d4ed8;
+  width:300px;flex-shrink:0;display:grid;grid-template-columns:var(--rail-w) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+  background:linear-gradient(90deg,var(--rail) var(--rail-w),#fff var(--rail-w));background-color:#fff;border-right:1px solid var(--sb-borde);font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
+.ci-sb-nav{display:contents}
+/* barra de iconos */
+.ci-sb-logo{grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:center;padding:14px 0 10px;background:radial-gradient(90px 70px at 50% 0%,rgba(59,130,246,.35),transparent 70%)}
+.ci-sb-logo img{width:48px;height:40px;object-fit:contain;background:#fff;border-radius:11px;padding:4px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.ci-rail{grid-column:1;grid-row:2 / span 3;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 14px;overflow-y:auto;scrollbar-width:none}
+.ci-rail::-webkit-scrollbar{display:none}
+.ci-rb{position:relative;width:64px;padding:9px 2px 8px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#8ea0d6;cursor:pointer;user-select:none;transition:background .15s,color .15s;text-align:center}
+.ci-rb i{font-size:21px;line-height:1}
+.ci-rb span{font-size:10px;font-weight:600;letter-spacing:.01em;line-height:1.15}
+.ci-rb:hover{background:rgba(255,255,255,.08);color:#dbe4ff}
+.ci-rb:focus-visible,.ci-it:focus-visible{outline:2px solid #60a5fa;outline-offset:1px}
+.ci-rb.ci-ver,.ci-rb[data-act="1"]:not(.ci-nover){background:rgba(96,165,250,.22);color:#fff}
+.ci-rb.ci-ver:before,.ci-rb[data-act="1"]:not(.ci-nover):before{content:"";position:absolute;left:-6px;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:#60a5fa;box-shadow:0 0 10px #60a5fa}
+/* panel */
+.ci-sb-bt{grid-column:2;grid-row:1;padding:18px 16px 12px;border-bottom:1px solid var(--sb-borde);min-width:0}
+.ci-sb-bt b{display:block;font-size:13.5px;font-weight:700;color:var(--sb-fuerte);line-height:1.25}
+.ci-sb-bt small{display:block;font-size:11.5px;color:var(--sb-txt2);margin-top:2px}
+.ci-pan{grid-column:2;grid-row:2;overflow-y:auto;padding:6px 10px 10px;min-width:0}
+.ci-pg{display:none}
+.ci-pg.ci-ver,.ci-pg[data-act="1"]:not(.ci-nover){display:block}
+.ci-ph{padding:10px 10px 12px;margin-bottom:6px;border-bottom:1px solid #eef1f5}
+.ci-ph small{display:block;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--sb-txt3)}
+.ci-ph b{display:block;font-size:14.5px;font-weight:700;color:var(--sb-fuerte);line-height:1.3;margin-top:3px}
+.ci-it{display:flex;align-items:center;gap:11px;padding:8px 10px;margin:2px 0;border-radius:8px;font-size:13px;color:var(--sb-txt);transition:background .15s,color .15s}
+.ci-it i{font-size:17px;width:18px;text-align:center;color:var(--sb-ico);transition:color .15s}
+.ci-it:hover{background:var(--sb-hover)}
+.ci-it.ci-act{background:var(--sb-act-bg);color:var(--sb-act-txt);font-weight:600;box-shadow:inset 0 0 0 1px var(--sb-act-borde)}
+.ci-it.ci-act i{color:var(--sb-act-txt)}
+.ci-sub{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--sb-txt3);padding:12px 10px 4px;line-height:1.35}
+/* con una pantalla de "Control y analisis" abierta, el panel muestra esa seccion */
+.ci-sb.ci-pag-on .ci-pg[data-act="1"]:not(.ci-ver):not(#ci-menu){display:none}
+.ci-sb.ci-pag-on .ci-rb[data-act="1"]:not(.ci-ver):not(#ci-menu-rail){background:none;color:#8ea0d6}
+.ci-sb.ci-pag-on .ci-rb[data-act="1"]:not(.ci-ver):not(#ci-menu-rail):before{display:none}
+.ci-sb.ci-pag-on .ci-it.ci-act:not(.ci-menu-i){background:none;color:var(--sb-txt);font-weight:400;box-shadow:none}
+.ci-sb.ci-pag-on .ci-it.ci-act:not(.ci-menu-i) i{color:var(--sb-ico)}
+/* usuario */
+.ci-sb-user{grid-column:2;grid-row:3;display:flex;align-items:center;gap:10px;margin:8px 10px 6px;padding:10px;border:1px solid var(--sb-borde);border-radius:12px;min-width:0}
+.ci-sb-un{flex:1;min-width:0}
+.ci-sb-un b{display:block;font-size:12.5px;font-weight:600;color:var(--sb-fuerte);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci-sb-un small{display:block;font-size:11px;color:var(--sb-txt2)}
+.ci-sb-sync{font-size:14px;color:var(--sb-txt3);animation:sp 1s linear infinite}
+.ci-sb-out{font-size:17px;color:var(--sb-txt3);cursor:pointer;padding:4px;border-radius:6px}
+.ci-sb-out:hover{color:#dc2626;background:#fef2f2}
+.ci-sb-cred{grid-column:2;grid-row:4;font-size:9.5px;line-height:1.6;color:var(--sb-txt3);text-align:center;padding:2px 10px 12px}
+.ci-sb-cred span{font-weight:600;color:var(--sb-txt2)}
+    </style>
     <script src="/mejoras.js" defer></script>
     <script src="/bitacora.js" defer></script>
     <script src="/movil.js" defer></script>
